@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | MZ-REQ-001 |
-| Version | 0.6 (draft) |
+| Version | 0.7 (draft) |
 | Date | 2026-12-02 |
 | Status | Draft for review |
 | Writing standard | ASD-STE100, approximately 80%. Deviations: product names, technical names, requirement keywords. |
@@ -18,6 +18,7 @@
 | 0.4 | Decisions closed: MZ-D-01 (AI model: Azure OpenAI in our own Azure subscription) and MZ-D-02 (primary output: ArchiMate export). BR-07 and NFR-01 changed. New requirements FR-LNK-07, FR-LNK-08, NFR-11. |
 | 0.5 | The linker uses AI as its main method (FR-LNK-09 to FR-LNK-13). Model: "GPT 5 ASTRA" through Azure OpenAI (FR-LNK-07). |
 | 0.6 | Concrete scenarios added (Section 9.1). Main Phase 1 scenario: data duplication and data product discovery. Second scenario: cause of a slow process step. New: CQ-16 to CQ-21, FR-COL-15 to FR-COL-20, FR-CNS-07, FR-PRV-06, FR-DUP, FR-DPC, MZ-D-04. |
+| 0.7 | Position (Section 3.1). General diagnosis model: symptom, mechanism, cause hypothesis, recommendation, decision. Operating model as a fifth area of the Digital Blueprint. Diagnostic packs with the rule of two (Section 9.2). New: BR-11, BR-12, CQ-22, CQ-23, FR-COL-21 to FR-COL-23, FR-DIAG-01 to FR-DIAG-12, NFR-12. |
 
 ---
 
@@ -51,7 +52,9 @@ This project MUST NOT contain knowledge of the test enterprise. Do not read the 
 | 06 | `06-linker-spec.md` | How the linker connects the layers | To do |
 | 07 | `07-views-export-mcp-spec.md` | Views, queries, ArchiMate export, MCP | To do |
 | 08 | `08-deployment-spec.md` | Azure virtual machine, laptop, Docker Compose, security | To do |
-| 09 | `09-duplication-analysis-spec.md` | How Metazense finds, classifies and reports duplication (FR-DUP, FR-DPC) | To do |
+| 09 | `09-diagnosis-and-packs-spec.md` | The general diagnosis model, the cause categories and the pack structure (FR-DIAG) | To do |
+| 10 | `10-pack-dp01-duplication-spec.md` | Diagnostic pack DP-01: data duplication (FR-DUP, FR-DPC) | To do |
+| 11 | `11-pack-dp02-process-delay-spec.md` | Diagnostic pack DP-02: process delay | To do |
 
 ### 1.3 Requirement keywords
 
@@ -84,11 +87,22 @@ A second example: the data team cannot say how many copies of the same data exis
 
 ## 3. The solution
 
+### 3.1 Position
+
+| Layer | Text | Use |
+|---|---|---|
+| Category | **Evidence-based diagnosis for enterprise architecture** | Under the name, in the product category |
+| Headline | **See how your enterprise really works, before you change it.** | Title of the website, first slide |
+| Explanation | Metazense shows how your enterprise really works. It connects visible symptoms to their causes across processes, applications, data, technology and the operating model, with evidence, before you choose a solution. | First paragraph |
+| Example (pack DP-01) | Duplication is a symptom. Metazense shows the cause in your operating model. | Presentation of the duplication pack |
+
+### 3.2 Description
+
 Metazense is a new platform. It has its own model, its own store and its own interfaces.
 
 Metazense collects evidence from the systems of an enterprise. Evidence is source code, configuration, database schemas, event logs, traces, infrastructure definitions and documents.
 
-Metazense makes one connected model from this evidence. This model is the **Digital Blueprint**. The Digital Blueprint connects four layers: business, application, data and technology.
+Metazense makes one connected model from this evidence. This model is the **Digital Blueprint**. The Digital Blueprint connects four layers (business, application, data and technology) and the **operating model**: teams, ownership, decision rights, request processes, funding and capacity.
 
 Each element and each relation in the Digital Blueprint has a link to its evidence. Each element and each relation also has a confidence value.
 
@@ -110,6 +124,23 @@ Then the **linker** finds the relations between elements in different layers. No
 
 In Phase 1, OpenMetadata is the only metadata platform.
 
+### 3.3 Diagnosis
+
+Teams often see a symptom and go directly to a technical solution. Metazense follows the full chain before a decision:
+
+```
+ Symptom ──► Mechanism ──► Cause (often in the operating model) ──► Recommendation ──► Decision
+ (visible)    (how it occurs)   (why it occurs)                       (what to change)      (by a person)
+```
+
+Example: a team copies a table each night (symptom). A scheduled job makes the copy (mechanism). The team made the job two days after its access request was rejected (cause: access friction). Recommendation: a shorter access process with a clear owner (process fix, not technology).
+
+Metazense gives each cause as a **hypothesis** with evidence and a confidence value. A person confirms it. Metazense also writes interview questions to test each hypothesis.
+
+### 3.4 Diagnostic packs
+
+The Metazense engine is general: collect, consolidate, link, build the Digital Blueprint. Each use case is a **diagnostic pack** that uses the engine. A pack contains its questions, its symptom detectors, its cause categories, the evidence it needs and its report. A new use case is a new pack. The engine does not change.
+
 ---
 
 ## 4. Definitions
@@ -123,7 +154,8 @@ Use these terms with these meanings only.
 | Confidence | A number from 0.0 to 1.0. It shows how sure Metazense is that an element or a relation is correct. |
 | Connector | A component that reads one metadata platform through its API and writes evidence. |
 | Consolidation | The process that finds the same element in different inputs, merges it, keeps the evidence of each input and marks the conflicts. |
-| Digital Blueprint | The connected model of the enterprise. It contains elements and relations from all four layers. |
+| Digital Blueprint | The connected model of the enterprise. It contains elements and relations from the four layers and the operating model. |
+| Diagnostic pack | A package for one use case: questions, symptom detectors, cause categories, required evidence and a report. It uses the Metazense engine. |
 | Data product | A set of data with a business purpose, an owner and consumers. Example: "Order Fulfilment Performance". |
 | Data product contract | A document that defines a data product: purpose, sources, owner, meaning, quality, refresh, security, consumers, cost, lineage, change rules and lifecycle. Metazense uses the Open Data Contract Standard (ODCS). |
 | Duplication | One of these types: a physical copy, a repeated transformation, a conflicting metric definition, or a repeated access-control process. A duplication is not always bad. |
@@ -134,13 +166,15 @@ Use these terms with these meanings only.
 | Evidence | A fact from an input, with its location. Example: "File `OrderController.cs`, line 42, calls `POST /customers/validate`." |
 | FOCUS | FinOps Open Cost and Usage Specification. A standard format for cost data. |
 | Input | A connector or a collector. |
-| Layer | One of four levels of the architecture: business, application, data, technology. |
+| Layer | One of four levels of the architecture: business, application, data, technology. The operating model is a fifth area across the layers. |
 | Linker | The component that finds relations between elements in different layers. |
 | Metacode | Elements and relations that come from code and configuration. |
 | Metadata | Elements and relations that come from data assets. Examples: schemas, tables, columns, lineage. |
 | Metadata platform | An existing tool that collects metadata. Examples: OpenMetadata, DataHub, Purview, LeanIX. |
 | Metaprocess | Elements and relations that come from business processes. Examples: process steps, sequence, actors. |
 | Metric | A business measure with a formula. Example: "order lead time". Also called KPI. |
+| Mechanism | How a symptom occurs, with evidence. Example: "a nightly job copies the table". |
+| Operating model | How the enterprise organizes its work: teams, ownership, decision rights, request processes (access, change, purchase), funding and capacity. |
 | OpenMetadata | An open-source metadata platform (Apache-2.0). In Phase 1, it is the only metadata platform that Metazense reads. |
 | Physical copy | A table or a file that contains the same or similar data as another table or file, and uses its own storage. A view is not a physical copy. |
 | Provenance | The record of the evidence for an element or a relation. |
@@ -149,6 +183,10 @@ Use these terms with these meanings only.
 | Scan | One full run of all inputs, consolidation and the linker. The result is one version of the Digital Blueprint. |
 | Scan target | The configuration that tells Metazense which sources of one enterprise to read, and how to get access. |
 | Semantic model | A layer in a BI tool that defines tables, relations and metrics for reports. Example: a Power BI semantic model. |
+| Symptom | A visible problem that a pack detector finds. Example: a copy, a slow step, two applications for one capability. |
+| Cause hypothesis | A probable cause of a symptom, with a category, evidence, a confidence value and interview questions. A person confirms or rejects it. |
+| Recommendation | A proposed fix for a cause, with a fix type: process, ownership, governance, technology, or no change. |
+| Rule of two | Build two packs concretely before we make the general pack interface. |
 | Source trust | A value that shows how much Metazense trusts one input compared to other inputs. |
 
 ---
@@ -231,7 +269,7 @@ Use these terms with these meanings only.
 | ID | Requirement |
 |---|---|
 | BR-01 | Metazense MUST make a Digital Blueprint of an enterprise from evidence only. It MUST NOT use manual input to make the model. |
-| BR-02 | The Digital Blueprint MUST connect the business, application, data and technology layers. |
+| BR-02 | The Digital Blueprint MUST connect the business, application, data and technology layers, and the operating model. |
 | BR-03 | The EA MUST be able to see the evidence for each element and each relation. |
 | BR-04 | The EA MUST be able to find the impact of a change before the change occurs. |
 | BR-05 | Metazense MUST show what changed between two scans. |
@@ -240,6 +278,8 @@ Use these terms with these meanings only.
 | BR-08 | Metazense MUST consolidate the metadata from many inputs into one Digital Blueprint. It MUST use existing metadata platforms as inputs and MUST NOT repeat their collection work. |
 | BR-09 | Metazense MUST NOT depend on one metadata platform. We MUST be able to add or remove a metadata platform without a change to the Digital Blueprint model. |
 | BR-10 | Metazense MUST NOT contain rules or names that are specific to one enterprise. All knowledge of an enterprise MUST come from its scan. |
+| BR-11 | Metazense MUST connect symptoms to their probable causes, with evidence, before it recommends a solution. It MUST consider causes in the operating model, not only technical causes. |
+| BR-12 | Metazense MUST grow through diagnostic packs. A new pack MUST NOT need a change to the engine. |
 
 ---
 
@@ -267,15 +307,31 @@ The scenarios make the use cases concrete. Each scenario has a person, a problem
 
 | ID | Scenario | Person | Question | Result | Use cases | Priority |
 |---|---|---|---|---|---|---|
-| SC-A | **Data duplication and data product discovery** | CDO, data architect, EA | "How many copies of this data product exist, who uses them, what do they cost, and which metric definition is correct?" | Duplication register with evidence, usage, cost, business context and a proposed action for each finding. Draft data product contract. | UC-10, UC-11, UC-12 | **1 (main)** |
-| SC-B | **Cause of a slow process step** | Process owner, EA | "Which step is slow, and which system causes it?" | Process view with waiting times, linked to the applications, jobs and tables of each step. | UC-01, UC-02, UC-13 | 2 |
+| SC-A | **Data duplication as a symptom of the operating model** | CDO, data architect, EA | "How many copies of this data product exist, who uses them, what do they cost, which metric definition is correct, and why do the copies exist?" | Duplication register with evidence, usage, cost, business context, probable operating-model causes and a proposed action for each finding. Draft data product contract. | UC-10, UC-11, UC-12 | **1 (main)** |
+| SC-B | **Cause of a slow process step** | Process owner, EA | "Which step is slow, and which system causes it?" | Process view with waiting times, linked to the applications, jobs and tables of each step, with probable operating-model causes. | UC-01, UC-02, UC-13 | 2 |
 | SC-C | **Replace an application** | EA | "What depends on this application?" | Impact view: process steps, callers (including callers that are not documented), tables, reports. | UC-03, UC-06 | 3 |
 | SC-D | **Personal data map** | Data Protection Officer | "Where does personal data occur, and where does it go?" | Personal data in tables, copies, event payloads and files, with lineage. | UC-03 | 3 |
 | SC-E | **Architecture drift** | EA | "Is the architecture still what we designed?" | Change report between two scans. Differences between the documents and the evidence. | UC-04, UC-05 | 4 |
 | SC-F | **Change impact for a developer** | Developer, through an AI assistant | "What breaks if I change this column?" | Code, pipelines, reports, metrics and process steps that use the column. | UC-03, UC-07 | 3 |
 | SC-G | **Current architecture baseline** | New EA, consultant | "What does this enterprise have?" | ArchiMate model with process, application, data and technology views. | UC-01, UC-06 | Base for all |
 
-### 9.2 Differentiators for scenario SC-A
+### 9.2 Diagnostic packs
+
+| Pack | Name | Scenario | Phase |
+|---|---|---|---|
+| DP-01 | Data duplication | SC-A | 1 |
+| DP-02 | Process delay | SC-B | 1 |
+| DP-03 | Personal data exposure | SC-D | 2 |
+| DP-04 | Architecture governance drift | SC-E | 2 |
+| DP-05 | Application overlap (several applications for one capability) | — | 2 |
+| DP-06 | Hidden integration dependencies | — | 2 |
+| DP-07 | Technology cost and waste | — | 2 |
+
+Scenarios SC-C (replace an application), SC-F (change impact) and SC-G (current architecture) are engine functions (queries, impact views, export), not packs.
+
+Rule of two (FR-DIAG-12): we build DP-01 and DP-02 concretely. Then we make the general pack interface from the parts that they share.
+
+### 9.3 Differentiators for scenario SC-A
 
 A data catalog or a warehouse alone can find unused tables and most lineage inside the warehouse. SC-A MUST show more than this. Metazense MUST:
 
@@ -283,6 +339,7 @@ A data catalog or a warehouse alone can find unused tables and most lineage insi
 2. Find metrics with the same name and different formulas, and metrics with different names and the same formula, across BI tools and transformation code.
 3. Connect each copy to its business context: owner, team, consumers, process and probable purpose.
 4. Give a register that a skeptical CIO can defend: each line has its evidence, and a person makes each decision.
+5. Explain why the copies exist: probable causes in the operating model, with evidence and interview questions.
 
 ---
 
@@ -313,6 +370,8 @@ The EA must be able to answer these questions with the Digital Blueprint. The qu
 | CQ-19 | Who owns each copy, which teams and processes use it, and what is its probable purpose? | Business, Data | UC-11 |
 | CQ-20 | What are the sources, transformations, copies and consumers of a selected data product? | All | UC-10 |
 | CQ-21 | Which steps of a selected process have the longest waiting time, and which technical elements realize these steps? | Business, Application, Technology | UC-13 |
+| CQ-22 | Which operating-model causes explain the symptoms that a pack found, and with which evidence? | Operating model, all layers | UC-11, UC-13 |
+| CQ-23 | Which recommendations are process, ownership or governance fixes, and which are technology fixes? | Operating model | UC-11, UC-13 |
 
 ---
 
@@ -361,6 +420,9 @@ The EA must be able to answer these questions with the Digital Blueprint. The qu
 | FR-COL-18 | A collector MUST read access policies: database grants, and policy files in code repositories (policy as code). |
 | FR-COL-19 | A collector MUST read file shares and object storage, and find data files (CSV, Excel, Parquet) with their size, schema and change history. |
 | FR-COL-20 | The event log collector MUST calculate the duration and the waiting time of each process step, for each variant. |
+| FR-COL-21 | A collector MUST read ticket systems (access, data, change and purchase requests): request type, requesting team, deciding team, requested resource, creation time, decision time and outcome. |
+| FR-COL-22 | A collector MUST read the organization structure: teams, groups and their membership (for example from Microsoft Entra ID groups). |
+| FR-COL-23 | A collector MUST read ownership records: owners in metadata platforms, owner fields in policy files, and RACI documents. |
 
 ### 11.4 Consolidation
 
@@ -455,7 +517,7 @@ The EA must be able to answer these questions with the Digital Blueprint. The qu
 | FR-DUP-06 | Metazense MUST find repeated access paths: two or more access policies that give access to the same data. |
 | FR-DUP-07 | Metazense MUST classify each finding with one type: physical copy, virtual copy (view), repeated transformation, conflicting metric, repeated access path. |
 | FR-DUP-08 | For each finding, Metazense MUST show the usage (readers, read count, last read), the cost (storage and compute each month), the owner and the consumers. |
-| FR-DUP-09 | For each finding, Metazense MUST propose a probable reason (for example: audit snapshot, performance, no reason found) with its evidence. |
+| FR-DUP-09 | For each finding, Metazense MUST give one or more cause hypotheses (FR-DIAG-04), for example: access friction, ownership gap, justified audit need. |
 | FR-DUP-10 | For each finding, Metazense MUST propose one action: retain, certify, consolidate, virtualize, rebuild or retire. A person MUST decide the action (FR-PRV-06). |
 | FR-DUP-11 | Metazense MUST make a duplication register for a selected scope (for example one data product). It MUST export the register as CSV and as a report. |
 | FR-DUP-12 | Metazense MUST show which findings the metadata platform did not know (copies outside the catalog). |
@@ -469,6 +531,23 @@ The EA must be able to answer these questions with the Digital Blueprint. The qu
 | FR-DPC-02 | The draft MUST contain the facts that the evidence gives: sources, schema, lineage, consumers, refresh, cost, quality checks that exist, and access policies. |
 | FR-DPC-03 | The draft MUST mark the fields that need a person: purpose, owner, business meaning, quality targets, lifecycle. |
 | FR-DPC-04 | Each fact in the draft MUST refer to its evidence. |
+
+### 11.13 Diagnosis and diagnostic packs
+
+| ID | Requirement |
+|---|---|
+| FR-DIAG-01 | Each diagnostic pack MUST define its questions, its symptom detectors, its cause categories, its required evidence and its report. |
+| FR-DIAG-02 | A symptom detector MUST record each symptom with its evidence and its confidence. |
+| FR-DIAG-03 | For each symptom, Metazense MUST describe the mechanism (how the symptom occurs), with evidence. |
+| FR-DIAG-04 | For each symptom, Metazense MUST give one or more cause hypotheses. Each hypothesis MUST have a category from the cause list (document 09), evidence, a confidence value and a rank. |
+| FR-DIAG-05 | The cause list MUST include operating-model causes (for example: ownership gap, access friction, no definition authority, team boundary, capacity, discovery gap, funding) and justified needs (for example: regulation, performance, resilience). |
+| FR-DIAG-06 | Metazense MUST recognize justified needs. It MUST NOT present a justified copy or design as a problem. |
+| FR-DIAG-07 | For each cause hypothesis, Metazense MUST write interview questions that a person can use to confirm or reject it. |
+| FR-DIAG-08 | A person MUST confirm or reject each cause hypothesis (FR-PRV-06). |
+| FR-DIAG-09 | For each confirmed cause, Metazense MUST propose a recommendation with a fix type: process, ownership, governance, technology or no change. |
+| FR-DIAG-10 | Metazense MUST show a summary of the causes over all symptoms of a pack. Example: "5 of 7 findings have access friction as a probable cause." |
+| FR-DIAG-11 | The diagnosis MUST describe causes in the system (processes, ownership, decision rights), not mistakes of persons. |
+| FR-DIAG-12 | Rule of two: we MUST build packs DP-01 and DP-02 concretely before we make the general pack interface. A new pack after DP-02 MUST use this interface and MUST NOT need a change to the engine (BR-12). |
 
 ---
 
@@ -487,6 +566,7 @@ The EA must be able to answer these questions with the Digital Blueprint. The qu
 | NFR-09 | Independence | Metazense MUST NOT fork or change a metadata platform. Metazense MUST only use the public API of the platform. |
 | NFR-10 | Traceability | Each specification item, test and commit MUST refer to a requirement identifier. |
 | NFR-11 | Data residency | The Azure OpenAI deployment SHOULD keep the data in the EU. Use a regional deployment or a Data Zone (EU) deployment. Do not use a Global deployment, because it can process data in any Azure region. Metazense SHOULD connect with Microsoft Entra ID (managed identity), not with an API key. |
+| NFR-12 | Privacy of people | Operating-model evidence (tickets, groups, usage) MUST show teams and roles by default, not persons. Metazense MAY show persons only if the customer permits it. |
 
 ---
 
@@ -537,6 +617,7 @@ Phase 1 is complete when all these conditions are true:
 8. The demo of scenario SC-A runs from start to end on the test enterprise. It shows the four differentiators of Section 9.2.
 9. The demo of scenario SC-B runs from start to end on the test enterprise.
 10. The duplication register and the draft data product contract are available as files.
+11. For each symptom of DP-01 and DP-02, Metazense gives cause hypotheses with evidence and interview questions.
 
 The evaluation project measures the quality of these results. This project does not set minimum scores.
 
@@ -546,7 +627,7 @@ The evaluation project measures the quality of these results. This project does 
 
 1. Review this document.
 2. Document 02 (Blueprint ontology) version 0.2 covers metrics, semantic models, copies, usage and cost.
-3. Write document 09 (duplication analysis).
+3. Write documents 09 (diagnosis and packs), 10 (DP-01) and 11 (DP-02). The Metazense Claude Code session writes them (separation option A).
 4. Do the MZ-D-03 spike (Blueprint store) with the sample model of document 02.
 5. Write documents 03 (connectors) and 04 (collectors).
 6. Verify assumption A-01 (OpenMetadata API) after the Azure virtual machine is available.

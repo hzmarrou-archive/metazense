@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Document ID | MZ-SPEC-002 |
-| Version | 0.2 (draft) |
+| Version | 0.3 (draft) |
 | Date | 2026-12-02 |
 | Status | Draft for review |
-| Requirements | FR-BP-01 to FR-BP-07, FR-PRV-01 to FR-PRV-06, FR-LNK-11, FR-EXP-01 to FR-EXP-03, FR-DUP-01 to FR-DUP-13, FR-DPC-01 to FR-DPC-04, CQ-01 to CQ-21 |
+| Requirements | FR-BP-01 to FR-BP-07, FR-PRV-01 to FR-PRV-06, FR-LNK-11, FR-EXP-01 to FR-EXP-03, FR-DUP-01 to FR-DUP-13, FR-DPC-01 to FR-DPC-04, FR-COL-21 to FR-COL-23, FR-DIAG-01 to FR-DIAG-12, NFR-12, CQ-01 to CQ-23 |
 | Writing standard | ASD-STE100, approximately 80%. Deviations: product names, technical names, RDF and ArchiMate terms. |
 
 ### Change history
@@ -15,6 +15,7 @@
 |---|---|
 | 0.1 | First draft. |
 | 0.2 | Data estate and duplication (scenario SC-A): new classes `mz:Metric`, `mz:SemanticModel`, `mz:DataFile`, `mz:DataProduct`, `mz:AccessPolicy`, `mz:DuplicationFinding`, `mz:DataProductContract`. New relation types `copyOf`, `sameDefinitionAs`, `conflictingDefinition`, `defines`, `uses`, `grantsAccessTo`, `grantedTo`. Usage, cost and timing properties (Section 5.7). Human-only decisions (Section 7.4). CQ-16 to CQ-21. |
+| 0.3 | Operating model (Section 5.9) and general diagnosis model (Section 5.10): `mz:Team`, `mz:Request`, `mz:Responsibility`, `mz:DiagnosticPack`, `mz:Symptom`, `mz:Mechanism`, `mz:CauseHypothesis`, `mz:Recommendation`. `mz:DuplicationFinding` is now a subclass of `mz:Symptom`. New relations `memberOf`, `requestedBy`, `decidedBy`, `requests`, `hasResponsibility`, `explainedBy`, `addresses`, `detectedBy`. CQ-22, CQ-23. |
 
 ---
 
@@ -79,6 +80,8 @@ The examples in this document use a neutral "order" domain. See the separation r
 | Data | Data stores, tables, columns, data entities, topics, data files, semantic models, metrics, reports, data products, access policies | Application (passive structure) |
 | Technology | Hosts, containers, images, system software, networks | Technology |
 | Knowledge (cross-cutting) | Source repositories, files, documents, document statements | Not exported. Metazense extension. |
+| Operating model (cross-cutting) | Teams, responsibilities, decision rights, requests (tickets) | Business (active structure). Requests are not exported. |
+| Diagnosis (analysis) | Diagnostic packs, symptoms, mechanisms, cause hypotheses, recommendations | Not exported. Metazense extension. |
 
 Note: ArchiMate has no separate data layer. The Metazense data layer maps to the ArchiMate application layer (passive structure). Metazense keeps the data layer separate because the EA asks data questions (CQ-04, CQ-08, CQ-09).
 
@@ -190,8 +193,53 @@ These objects are results of the Metazense analysis. They are not part of the en
 
 | Class | Description | Key properties | Requirement |
 |---|---|---|---|
-| `mz:DuplicationFinding` | One finding of the duplication register. | `mz:findingType` (`physical-copy`, `virtual-copy`, `repeated-transformation`, `conflicting-metric`, `repeated-access-path`), `mz:subject` (2..n elements), `mz:probableReason`, `mz:proposedAction` (`retain`, `certify`, `consolidate`, `virtualize`, `rebuild`, `retire`), `mz:decidedAction`, `mz:decidedBy`, `mz:inCatalog` (boolean: the metadata platform knew the copy), `mz:monthlyCost` | FR-DUP-07 to FR-DUP-12 |
+| `mz:DuplicationFinding` | One finding of the duplication register. Subclass of `mz:Symptom` (Section 5.10), for pack DP-01. Its causes are cause hypotheses (`mz:explainedBy`). | `mz:findingType` (`physical-copy`, `virtual-copy`, `repeated-transformation`, `conflicting-metric`, `repeated-access-path`), `mz:subject` (2..n elements), `mz:proposedAction` (`retain`, `certify`, `consolidate`, `virtualize`, `rebuild`, `retire`), `mz:decidedAction`, `mz:decidedBy`, `mz:inCatalog` (boolean: the metadata platform knew the copy), `mz:monthlyCost` | FR-DUP-07 to FR-DUP-12 |
 | `mz:DataProductContract` | A draft data product contract in ODCS format. | `mz:forProduct`, `mz:odcsDocument` (the ODCS YAML), `mz:openFields` (fields that need a person) | FR-DPC-01 to FR-DPC-04 |
+
+### 5.9 Operating model
+
+| Class | Description | Key properties | Typical sources | ArchiMate |
+|---|---|---|---|---|
+| `mz:Team` | A team or an organization unit. Subclass of `mz:BusinessActor`. Example: "Sales Analytics Team". | `mz:groupRef` (identifier in the directory) | Directory groups (for example Entra ID), metadata platform owners, documents | Business Actor |
+| `mz:Responsibility` | A responsibility of a team or a role for an element. Example: "Sales Analytics Team approves access to the order data". | `mz:responsibilityKind` (`owns`, `approves`, `operates`, `consulted`, `informed`) | RACI documents, metadata platform owners, policy files | Assignment (exported as a relation) |
+| `mz:Request` | One request in a ticket system: access, data, change or purchase. | `mz:requestKind`, `mz:createdAt`, `mz:decidedAt`, `mz:outcome` (`approved`, `rejected`, `open`, `withdrawn`), `mz:waitingTime` | Ticket systems (FR-COL-21) | Not exported |
+
+Process steps of request processes (for example "Approve access request") use `mz:BusinessProcess` and `mz:ProcessStep`, with `mz:processKind` = `operating-model`. Core business processes have `mz:processKind` = `core`.
+
+Privacy (NFR-12): by default, Metazense keeps teams and roles, not persons. The `mz:requestedBy` relation points to a Team or a Role. Person-level data is kept only if the customer permits it.
+
+### 5.10 Diagnosis objects
+
+| Class | PROV-O base | Description | Key properties | Requirement |
+|---|---|---|---|---|
+| `mz:DiagnosticPack` | `prov:Plan` | A diagnostic pack and its version. | `mz:packId` (for example `DP-01`), `mz:packVersion`, `mz:causeCategories` | FR-DIAG-01 |
+| `mz:Symptom` | `prov:Entity` | A visible problem that a pack detector found. Subclasses: `mz:DuplicationFinding` (DP-01), `mz:ProcessDelay` (DP-02). | `mz:symptomType`, `mz:subject` (1..n elements), `mz:severity`, `mz:confidence`, `mz:status` | FR-DIAG-02 |
+| `mz:Mechanism` | `prov:Entity` | How the symptom occurs. | `mz:text`, `mz:confidence` | FR-DIAG-03 |
+| `mz:CauseHypothesis` | `prov:Entity` | A probable cause of a symptom or a mechanism. | `mz:causeCategory` (Section 5.11), `mz:rank`, `mz:confidence`, `mz:interviewQuestion` (1..n), `mz:status` (`proposed`, `confirmed`, `rejected`) | FR-DIAG-04 to FR-DIAG-08 |
+| `mz:Recommendation` | `prov:Entity` | A proposed fix for a confirmed cause. | `mz:fixType` (`process`, `ownership`, `governance`, `technology`, `no-change`), `mz:text`, `mz:expectedEffect` | FR-DIAG-09 |
+
+The decision of a person on a cause hypothesis or a recommendation is a `mz:ReviewDecision` (Section 8.1).
+
+### 5.11 Cause categories
+
+The first list of cause categories. Document 09 gives the full definitions and the typical evidence for each category.
+
+| Category | Group | Example |
+|---|---|---|
+| `access-friction` | Operating model | Access requests wait long or are rejected, and a copy follows. |
+| `ownership-gap` | Operating model | No owner, or several teams act as owner. |
+| `no-definition-authority` | Operating model | Nobody owns the definition of a metric or a term. |
+| `team-boundary` | Operating model | The team that owns a step does not own the system that it needs. |
+| `discovery-gap` | Operating model | Teams build the same thing without knowledge of each other. |
+| `capacity` | Operating model | A central team has a long queue, so other teams build their own solution. |
+| `funding-incentive` | Operating model | The funding model rewards local solutions. |
+| `missing-process-step` | Operating model | A necessary step is missing in a process (for example no privacy review, or no check of the result against the design). |
+| `missing-shared-capability` | Architecture | No shared service exists (for example no event integration). |
+| `data-quality` | Architecture | People correct data by hand. |
+| `tooling-limit` | Technology | A tool cannot do what the team needs. |
+| `justified-regulation` | Justified need | Audit or legal retention. |
+| `justified-performance` | Justified need | A copy is necessary for performance. |
+| `justified-resilience` | Justified need | A copy is necessary for availability or recovery. |
 
 ---
 
@@ -280,6 +328,15 @@ The linker and the AI model MUST only use these relation types (FR-LNK-11). The 
 | `mz:conflictingDefinition` | Metric A and metric B have the same name or the same purpose, but different formulas. | Metric | Metric | Not exported | CQ-17 |
 | `mz:grantsAccessTo` | Policy A gives access to B. | AccessPolicy | Table; DataFile; DataProduct; DataStore; Report | Not exported | CQ-19 |
 | `mz:grantedTo` | Policy A gives access to the actor or role B. | AccessPolicy | BusinessActor; BusinessRole | Not exported | CQ-19 |
+| `mz:memberOf` | Actor or role A is part of team B. | BusinessActor; BusinessRole | Team | Composition | CQ-22 |
+| `mz:hasResponsibility` | Team or role A has responsibility B. | Team; BusinessRole | Responsibility | Assignment | CQ-19, CQ-22 |
+| `mz:responsibleFor` | Responsibility A applies to element B. | Responsibility | Any architecture element | Assignment | CQ-19, CQ-22 |
+| `mz:requestedBy` | Request A comes from team or role B. | Request | Team; BusinessRole | Not exported | CQ-22 |
+| `mz:decidedBy` | Request A was decided by team or role B. | Request | Team; BusinessRole | Not exported | CQ-22 |
+| `mz:requests` | Request A asks for access to, or a change of, element B. | Request | Any architecture element | Not exported | CQ-22 |
+| `mz:detectedBy` | Symptom A was found by pack B. | Symptom | DiagnosticPack | Not exported | CQ-22 |
+| `mz:explainedBy` | Symptom A has mechanism B, or mechanism A has cause hypothesis B. | Symptom; Mechanism | Mechanism; CauseHypothesis | Not exported | CQ-19, CQ-22 |
+| `mz:addresses` | Recommendation A addresses cause B. | Recommendation | CauseHypothesis | Not exported | CQ-23 |
 
 ### 7.2 Internal relation types
 
@@ -311,6 +368,9 @@ These items keep the status `proposed` until a person accepts them, also at high
 | `mz:sameDefinitionAs`, `mz:conflictingDefinition` | Business meaning of metrics. |
 | `mz:grantsAccessTo`, `mz:grantedTo` when Metazense infers them (not when it reads them directly) | Access rights. |
 | `mz:decidedAction` of a `mz:DuplicationFinding` | Retirement and consolidation decisions. |
+| `mz:CauseHypothesis` (status `confirmed`) | Causes in the operating model need confirmation by people (FR-DIAG-08). |
+| `mz:Recommendation` | Organizational and technical changes are decisions of people. |
+| `mz:Responsibility` when Metazense infers it | Ownership and decision rights are organizational decisions. |
 
 ### 7.5 Rule for new relation types
 
@@ -415,6 +475,11 @@ mz:id = urn:mz:<type-code>:<first 16 hex characters of sha256(<canonical key>)>
 | DataProduct | `dp` | Normalized product name | `order-fulfilment-performance` |
 | AccessPolicy | `pol` | Policy source + location + policy name | `repo-sales-policies:grants.yml:sales-readers` |
 | DuplicationFinding | `dup` | Finding type + sorted subject ids | — |
+| Team | `team` | Directory group identifier, or normalized team name | `entra:grp-sales-analytics` |
+| Request | `req` | Ticket system + ticket key | `tickets:ACC-1042` |
+| Symptom | `sym` | Pack id + symptom type + sorted subject ids | — |
+| CauseHypothesis | `cause` | Symptom id + cause category | — |
+| Recommendation | `rec` | Cause id + fix type | — |
 | Relation | `rel` | Source id + relation type + target id | — |
 | Evidence | `ev` | Input + source location + content hash | — |
 
@@ -447,7 +512,7 @@ The export uses the ArchiMate Model Exchange File Format (The Open Group, versio
 | Knowledge layer elements | Not exported. |
 | `mz:Metric` | Not exported as an element. Its name and formula are a property of the Report or the Semantic Model. |
 | `mz:AccessPolicy` | Not exported. |
-| Analysis objects (Section 5.8) | Not exported to ArchiMate. Exported as the duplication register (CSV and report) and as ODCS files. |
+| Analysis and diagnosis objects (Sections 5.8 and 5.10) | Not exported to ArchiMate. Exported as the duplication register (CSV and report) and as ODCS files. |
 
 ### 10.4 Relation alternatives
 
@@ -502,9 +567,11 @@ This table shows that the ontology can answer each competency question. Document
 | CQ-16 Copies of a data asset | Table, DataFile, Pipeline, BusinessActor | `copyOf` (with `createdBy`), `writes` |
 | CQ-17 Conflicting metrics | Metric, SemanticModel, Pipeline, Report | `defines`, `uses`, `sameDefinitionAs`, `conflictingDefinition` |
 | CQ-18 Unused copies and cost | Table, DataFile, DuplicationFinding | `copyOf`, `reads` (`lastRead`, `readCount`), `monthlyCost` |
-| CQ-19 Owner, consumers and purpose of copies | Table, DataFile, BusinessActor, BusinessRole, ProcessStep, AccessPolicy, DuplicationFinding | `ownedBy`, `reads`, `grantsAccessTo`, `grantedTo`, `probableReason` |
+| CQ-19 Owner, consumers and purpose of copies | Table, DataFile, BusinessActor, BusinessRole, ProcessStep, AccessPolicy, DuplicationFinding | `ownedBy`, `reads`, `grantsAccessTo`, `grantedTo`, `explainedBy` (cause hypotheses) |
 | CQ-20 Trace of a data product | DataProduct, Table, DataFile, Pipeline, SemanticModel, Report, Application | `partOf`, `lineageTo`, `copyOf`, `reads`, `writes` |
 | CQ-21 Slowest steps and their technology | ProcessStep, Application, Pipeline, Table, Container | `meanWaitingTime`, `realizedBy`, `reads`, `writes`, `runs` |
+| CQ-22 Operating-model causes of symptoms | Symptom, Mechanism, CauseHypothesis, Team, Responsibility, Request | `detectedBy`, `explainedBy`, `requestedBy`, `decidedBy`, `requests`, `hasResponsibility` |
+| CQ-23 Fix types of recommendations | Recommendation, CauseHypothesis | `addresses`, `fixType` |
 
 ---
 
@@ -558,7 +625,9 @@ Document 03 (connectors) gives the full mapping. This summary shows that the ont
 | O-06 | Do we need a Motivation layer (requirements, principles, regulations)? | Not in Phase 1. Needed for future-state proposals (Phase 2). |
 | O-07 | How do we show metrics in ArchiMate? ArchiMate has no metric element. | Property of the Report or Semantic Model in Phase 1. Check with an EA if a Data Object with the specialization "Metric" is better. |
 | O-08 | Is a data product a Grouping or an Application Service in ArchiMate? | Grouping. It collects the tables, files, reports and pipelines of the product. |
-| O-09 | Do we keep usage per user, or only per role and team? Usage per user is personal data. | Per role and team by default. Per user only if the customer permits it. |
+| O-09 | Do we keep usage per user, or only per role and team? Usage per user is personal data. | Per role and team by default (NFR-12). Per user only if the customer permits it. |
+| O-10 | Is the cause list (Section 5.11) complete and stable? | Use it for DP-01 and DP-02. Review it with an EA and an operating-model expert after the rule of two (FR-DIAG-12). |
+| O-11 | Do we model decision rights in more detail (for example with a RACI matrix for each element)? | Not in Phase 1. `mz:Responsibility` with its kind is sufficient. |
 
 ---
 
